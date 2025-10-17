@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Hello World — Interactivo</title>
+  <style>
+    :root{
+      --bg1: #0f172a;
+      --bg2: #001529;
+      --card: rgba(255,255,255,0.06);
+      --text: #e6eef8;
+      --accent: #7c5cff;
+      --glass: rgba(255,255,255,0.04);
+      --muted: rgba(230,238,248,0.6);
+    }
+    [data-theme="light"]{
+      --bg1: #f7f9ff;
+      --bg2: #eaf2ff;
+      --card: rgba(10,18,36,0.04);
+      --text: #05102a;
+      --accent: #6b3cff;
+      --glass: rgba(10,18,36,0.04);
+      --muted: rgba(5,16,42,0.6);
+    }
+
+    html,body{
+      height:100%;
+      margin:0;
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+      background: radial-gradient(1200px 600px at 10% 20%, rgba(124,92,255,0.12), transparent 8%),
+                  radial-gradient(900px 500px at 90% 80%, rgba(0,200,255,0.06), transparent 8%),
+                  linear-gradient(180deg,var(--bg1),var(--bg2));
+      color:var(--text);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      overflow:hidden;
+    }
+
+    .stage{
+      min-height:100vh;
+      display:grid;
+      place-items:center;
+      padding:48px;
+      box-sizing:border-box;
+    }
+
+    .card{
+      width:100%;
+      max-width:860px;
+      background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border:1px solid var(--glass);
+      backdrop-filter: blur(8px) saturate(1.1);
+      border-radius:20px;
+      padding:36px;
+      box-shadow: 0 10px 30px rgba(2,6,23,0.5);
+      display:flex;
+      gap:28px;
+      align-items:center;
+      position:relative;
+      overflow:visible;
+    }
+
+    /* Floating shapes */
+    .orb{
+      position:absolute;
+      width:220px;
+      height:220px;
+      border-radius:50%;
+      filter:blur(36px);
+      opacity:0.18;
+      mix-blend-mode:screen;
+      pointer-events:none;
+    }
+    .orb.o1{ right:-60px; top:-60px; background:linear-gradient(135deg,var(--accent),#22d3ee); transform:scale(1.06); }
+    .orb.o2{ left:-70px; bottom:-70px; background:linear-gradient(135deg,#ff7ab6,var(--accent)); opacity:0.09; }
+
+    .hello{
+      flex:1;
+      display:flex;
+      gap:18px;
+      align-items:center;
+      min-width:0;
+    }
+
+    .badge{
+      width:120px;
+      height:120px;
+      border-radius:16px;
+      background: linear-gradient(135deg,var(--accent), rgba(124,92,255,0.7));
+      display:grid;
+      place-items:center;
+      color:white;
+      font-weight:700;
+      font-size:18px;
+      box-shadow: 0 8px 30px rgba(124,92,255,0.18);
+      transform:rotate(-8deg);
+    }
+
+    .title{
+      flex:1;
+      min-width:0;
+    }
+
+    .title h1{
+      margin:0 0 8px 0;
+      font-size:44px;
+      line-height:1;
+      letter-spacing:-0.02em;
+      display:flex;
+      gap:8px;
+      align-items:center;
+      flex-wrap:wrap;
+    }
+
+    .title h1 .char{
+      display:inline-block;
+      opacity:0;
+      transform:translateY(12px) rotateX(20deg) scale(0.98);
+      color:linear-gradient(90deg,var(--accent),#22d3ee);
+      text-shadow:0 6px 18px rgba(2,6,23,0.45);
+      transition: transform 420ms cubic-bezier(.2,.9,.26,1), opacity 360ms ease;
+      will-change:transform,opacity;
+      font-weight:800;
+    }
+
+    .title h1 .char.visible{
+      opacity:1;
+      transform:translateY(0) rotateX(0) scale(1);
+    }
+
+    .subtitle{
+      margin:0;
+      color:var(--muted);
+      font-size:15px;
+    }
+
+    .actions{
+      display:flex;
+      gap:12px;
+      margin-top:14px;
+    }
+
+    .btn{
+      appearance:none;
+      border:0;
+      padding:10px 14px;
+      border-radius:10px;
+      cursor:pointer;
+      font-weight:600;
+      display:inline-flex;
+      align-items:center;
+      gap:10px;
+      color:white;
+      background:linear-gradient(90deg,var(--accent),#22d3ee);
+      box-shadow: 0 8px 20px rgba(34,211,238,0.08), inset 0 -6px 18px rgba(255,255,255,0.03);
+      transition: transform 160ms ease, box-shadow 160ms ease;
+    }
+    .btn:active{ transform:translateY(2px); }
+    .btn.ghost{
+      background:transparent;
+      color:var(--text);
+      border:1px solid var(--glass);
+      box-shadow:none;
+    }
+
+    .controls{
+      display:flex;
+      flex-direction:column;
+      gap:12px;
+      align-items:flex-end;
+    }
+
+    .ripple{
+      position:absolute;
+      inset:0;
+      border-radius:20px;
+      pointer-events:none;
+      overflow:visible;
+    }
+
+    /* confetti pieces */
+    .confetti{
+      position:fixed;
+      width:10px;
+      height:14px;
+      opacity:0.95;
+      will-change:transform,opacity;
+      transform-origin:center;
+      border-radius:2px;
+      z-index:9999;
+      pointer-events:none;
+    }
+
+    /* reduced motion respect */
+    @media (prefers-reduced-motion: reduce){
+      .title h1 .char{ transition:none; transform:none; opacity:1; }
+      .orb{ animation:none; filter:blur(24px); }
+    }
+
+    /* small screens */
+    @media (max-width:720px){
+      .card{ padding:20px; gap:14px; flex-direction:column; align-items:stretch; }
+      .badge{ width:96px; height:96px; transform:none; }
+      .title h1{ font-size:32px; }
+      .controls{ align-items:stretch; flex-direction:row; }
+    }
+
+  </style>
+</head>
+<body>
+  <div class="stage">
+    <div class="card" role="region" aria-label="Hello World interactivo">
+      <div class="orb o1" aria-hidden="true"></div>
+      <div class="orb o2" aria-hidden="true"></div>
+
+      <div class="hello">
+        <div class="badge" aria-hidden="true">JS ✨</div>
+        <div class="title">
+          <h1 id="mainTitle" aria-live="polite"></h1>
+          <p class="subtitle">Un pequeño saludo con animaciones y confetti. Interactúa con los botones.</p>
+          <div class="actions">
+            <button class="btn" id="celebrateBtn" title="Celebrar">🎉 Celebrar</button>
+            <button class="btn ghost" id="replayBtn" title="Reescribir">↺ Reescribir</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn ghost" id="themeBtn" title="Alternar tema">🌓 Alternar tema</button>
+      </div>
+
+      <div class="ripple" id="rippleLayer" aria-hidden="true"></div>
+    </div>
+  </div>
+
+  <script>
+    // Texto y animación de "typing" por letras
+    (function(){
+      const text = "Hello, World!";
+      const container = document.getElementById('mainTitle');
+
+      function renderText() {
+        container.innerHTML = '';
+        const chars = [...text];
+        chars.forEach((ch, i) => {
+          const span = document.createElement('span');
+          span.className = 'char';
+          span.textContent = ch;
+          container.appendChild(span);
+          // pequeña pausa para aparicion escalonada
+          setTimeout(() => span.classList.add('visible'), 80 * i);
+        });
+      }
+
+      // Botones
+      const celebrateBtn = document.getElementById('celebrateBtn');
+      const replayBtn = document.getElementById('replayBtn');
+      const themeBtn = document.getElementById('themeBtn');
+      const rippleLayer = document.getElementById('rippleLayer');
+
+      function makeConfettiBurst(x = window.innerWidth/2, y = window.innerHeight/2, count = 40){
+        const colors = ['#ff6b6b','#ffd93d','#6bffca','#6b8bff','#ff7ab6','#7c5cff'];
+        for(let i=0;i<count;i++){
+          const el = document.createElement('div');
+          el.className = 'confetti';
+          el.style.background = colors[Math.floor(Math.random()*colors.length)];
+          const size = 6 + Math.random()*12;
+          el.style.width = size + 'px';
+          el.style.height = (size * (0.7 + Math.random()*0.6)) + 'px';
+          el.style.left = (x + (Math.random()-0.5)*200) + 'px';
+          el.style.top = (y + (Math.random()-0.5)*60) + 'px';
+          el.style.transform = `rotate(${Math.random()*360}deg) translateY(0)`;
+          document.body.appendChild(el);
+
+          // animation using JS for randomness
+          const velX = (Math.random()-0.5) * 10;
+          const velY = - (6 + Math.random()*12);
+          const rotVel = (Math.random()-0.5) * 20;
+          let life = 0;
+          const ttl = 2400 + Math.random()*1200;
+          const start = performance.now();
+          function frame(now){
+            life = now - start;
+            const t = life / ttl;
+            if(t>1){
+              el.remove();
+              return;
+            }
+            // simple physics
+            const dx = velX * life/16;
+            const dy = velY * life/120 + 0.5 * 0.001 * life*life/1000;
+            const rotate = rotVel * t * 360;
+            const fade = 1 - t;
+            el.style.transform = `translate(${dx}px, ${dy}px) rotate(${rotate}deg)`;
+            el.style.opacity = fade;
+            requestAnimationFrame(frame);
+          }
+          requestAnimationFrame(frame);
+        }
+      }
+
+      function ripple(fromEl){
+        const rect = fromEl.getBoundingClientRect();
+        const rip = document.createElement('div');
+        rip.style.position = 'absolute';
+        rip.style.left = (rect.left + rect.width/2) + 'px';
+        rip.style.top = (rect.top + rect.height/2) + 'px';
+        rip.style.width = rip.style.height = '12px';
+        rip.style.borderRadius = '50%';
+        rip.style.background = 'radial-gradient(circle, rgba(255,255,255,0.18), transparent 40%)';
+        rip.style.transform = 'translate(-50%,-50%)';
+        rip.style.pointerEvents = 'none';
+        rip.style.zIndex = 1000;
+        document.body.appendChild(rip);
+        rip.animate([
+          { transform: 'translate(-50%,-50%) scale(0.2)', opacity: 0.9 },
+          { transform: 'translate(-50%,-50%) scale(18)', opacity: 0 }
+        ], { duration: 700, easing: 'cubic-bezier(.2,.9,.26,1)'});
+        setTimeout(()=>rip.remove(), 800);
+      }
+
+      celebrateBtn.addEventListener('click', (e) => {
+        const rect = celebrateBtn.getBoundingClientRect();
+        const cx = rect.left + rect.width/2;
+        const cy = rect.top + rect.height/2;
+        ripple(celebrateBtn);
+        makeConfettiBurst(cx, cy, 50);
+      });
+
+      replayBtn.addEventListener('click', () => {
+        // reset letters then animate again
+        const spans = container.querySelectorAll('.char');
+        spans.forEach(s => s.classList.remove('visible'));
+        // small reflow before re-show
+        setTimeout(() => {
+          spans.forEach((s,i) => setTimeout(()=>s.classList.add('visible'), 70 * i));
+        }, 120);
+      });
+
+      // Theme toggle: uses data-theme on html
+      (function(){
+        const html = document.documentElement;
+        // initialize from localStorage or prefers-color-scheme
+        const stored = localStorage.getItem('jshw_theme');
+        if(stored) html.setAttribute('data-theme', stored);
+        else if(window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) html.setAttribute('data-theme','light');
+
+        themeBtn.addEventListener('click', () => {
+          const cur = html.getAttribute('data-theme');
+          const next = cur === 'light' ? '' : 'light';
+          if(next) html.setAttribute('data-theme', next); else html.removeAttribute('data-theme');
+          localStorage.setItem('jshw_theme', next);
+        });
+      })();
+
+      // Render initially
+      renderText();
+
+      // Small decorative floating motion (subtle)
+      // Respect reduced motion
+      if(!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+        const orbs = document.querySelectorAll('.orb');
+        orbs.forEach((o, idx) => {
+          let t = 0;
+          function float(){
+            t += 0.01 + idx*0.004;
+            o.style.transform = `translateY(${Math.sin(t) * 8}px) translateX(${Math.cos(t*0.7)*6}px) scale(${1 + Math.sin(t*0.3)*0.02})`;
+            requestAnimationFrame(float);
+          }
+          float();
+        });
+      }
+    })();
+  </script>
+</body>
+</html>
